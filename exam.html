@@ -1,0 +1,324 @@
+<meta charset="utf-8">
+<title>מבחן בניינים</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&family=Frank+Ruhl+Libre:wght@500;700&display=swap">
+<style>
+/* Layout: one centered column like an exam booklet; home = exam cards, exam = one question per sheet + number grid, results = score + topic bars + review */
+:root{
+  --bg:#F3F6F9; --paper:#FFFFFF; --ink:#16233A; --muted:#5B6B80; --line:#D8E0EA;
+  --accent:#0F6E78; --accent-soft:#E2F1F2; --mark:#F6D54A; --mark-ink:#3A2E00;
+  --ok:#1E8A4C; --ok-soft:#E3F4EA; --bad:#C2372F; --bad-soft:#FBE7E5; --warn:#B7791F;
+  --display:"Frank Ruhl Libre","Heebo",serif;
+  --body:"Heebo","Segoe UI",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1622; --paper:#162231; --ink:#E6EDF5; --muted:#9AABBF; --line:#2A3A4E;
+  --accent:#4FC0C9; --accent-soft:#16363C; --mark:#E8C93A; --mark-ink:#241C00;
+  --ok:#4CC27F; --ok-soft:#173A27; --bad:#F07067; --bad-soft:#41201E; --warn:#E0A84A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1622; --paper:#162231; --ink:#E6EDF5; --muted:#9AABBF; --line:#2A3A4E;
+  --accent:#4FC0C9; --accent-soft:#16363C; --mark:#E8C93A; --mark-ink:#241C00;
+  --ok:#4CC27F; --ok-soft:#173A27; --bad:#F07067; --bad-soft:#41201E; --warn:#E0A84A; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.7;margin:0}
+.wrap{max-width:820px;margin:0 auto;padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);line-height:1.3;text-wrap:balance;margin:0}
+h1{font-size:2rem}
+h2{font-size:1.4rem}
+button{font-family:inherit;font-size:1rem;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+.m{direction:ltr;unicode-bidi:isolate;display:inline-block;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.88em;line-height:1.15;margin:0 2px}
+.rt{border-top:1.5px solid currentColor;padding:0 2px}
+.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+.btn{border:0;border-radius:10px;padding:10px 20px;font-weight:600;background:var(--accent);color:var(--paper)}
+.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.btn:disabled{opacity:.4;cursor:default}
+.muted{color:var(--muted)}
+
+/* home */
+.hero{display:grid;gap:8px;margin-bottom:24px}
+.hero p{margin:0;max-width:62ch}
+.topics{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0;padding:0;list-style:none}
+.topics li{font-size:.85rem;background:var(--accent-soft);color:var(--accent);padding:2px 10px;border-radius:99px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:10px;align-content:start}
+.card h3{font-size:1.2rem}
+.card .meta{font-size:.9rem;color:var(--muted)}
+.card .last{font-size:.9rem}
+.card.rand{border-style:dashed}
+.part{margin-bottom:34px}
+.part h2{margin-bottom:2px}
+.levels{display:flex;gap:6px;flex-wrap:wrap}
+.lv{font-size:.78rem;padding:1px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.lv.l1{color:var(--ok);border-color:var(--ok)}
+.lv.l2{color:var(--warn);border-color:var(--warn)}
+.lv.l3{color:var(--bad);border-color:var(--bad)}
+.howto{margin-top:28px;font-size:.95rem;color:var(--muted)}
+.howto ul{margin:6px 0 0;padding-inline-start:20px}
+
+/* exam */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.bar .title{font-family:var(--display);font-size:1.15rem}
+.timer{font-variant-numeric:tabular-nums;color:var(--muted)}
+.progress{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:16px}
+.progress>div{height:100%;background:var(--accent);transition:width .2s}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px}
+.qhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:.88rem;color:var(--muted)}
+.qnum{font-family:var(--display);font-size:1.1rem;color:var(--ink)}
+.qtext{font-size:1.18rem;margin:0 0 18px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;align-items:center;gap:12px;text-align:start;background:var(--bg);border:1.5px solid var(--line);color:var(--ink);border-radius:12px;padding:12px 14px}
+.opt .dot{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center}
+.opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+.opt.sel .dot{border-color:var(--accent)}
+.opt.sel .dot::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.numrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.numrow input{font-family:inherit;font-size:1.2rem;width:180px;max-width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);direction:ltr;text-align:center}
+.hint{font-size:.85rem;color:var(--muted);margin-top:8px}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:6px;margin-top:20px}
+.grid button{height:38px;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font-variant-numeric:tabular-nums;padding:0}
+.grid button.done{background:var(--accent-soft);border-color:var(--accent)}
+.grid button.cur{outline:3px solid var(--mark);outline-offset:1px}
+.confirm{margin-top:16px;padding:14px;border-radius:12px;background:var(--bad-soft);display:grid;gap:10px}
+.confirm .row{display:flex;gap:10px;flex-wrap:wrap}
+
+/* results */
+.score{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px}
+.ring{width:130px;height:130px;border-radius:50%;display:grid;place-items:center;position:relative}
+.ring b{font-family:var(--display);font-size:2.4rem;line-height:1}
+.ring small{display:block;text-align:center;color:var(--muted)}
+.grade{font-family:var(--display);font-size:1.5rem}
+.breakdown{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-bottom:22px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px}
+.panel h3{font-size:1.05rem;margin-bottom:10px}
+.tb{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:4px 10px;align-items:center;font-size:.92rem;margin-bottom:8px}
+.tb .track{grid-column:1/-1;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.tb .track>div{height:100%;border-radius:99px}
+.tb .v{text-align:end;font-variant-numeric:tabular-nums;color:var(--muted)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+.filter{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px}
+.filter button{border:1.5px solid var(--line);background:var(--paper);color:var(--ink);border-radius:99px;padding:4px 14px;font-size:.9rem}
+.filter button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.rev{display:grid;gap:12px}
+.ri{background:var(--paper);border:1px solid var(--line);border-inline-start:5px solid var(--ok);border-radius:12px;padding:16px}
+.ri.x{border-inline-start-color:var(--bad)}
+.ri .qt{margin:4px 0 10px}
+.ans{display:grid;gap:4px;font-size:.95rem;margin-bottom:10px}
+.ans .you.bad{color:var(--bad)}
+.ans .you.good{color:var(--ok)}
+.sol{background:var(--bg);border-radius:10px;padding:10px 14px;font-size:.95rem}
+.sol b{color:var(--accent)}
+@media (max-width:520px){
+  h1{font-size:1.6rem}
+  .score{grid-template-columns:1fr;justify-items:center;text-align:center}
+  .sheet{padding:16px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.opt span:last-child,.qtext{font-family:"Frank Ruhl Libre","Heebo",serif}.opt{font-size:1.12rem}
+</style>
+
+<div class="wrap" dir="rtl" lang="he" id="app"></div>
+
+<script>
+const TOPICS=["פיעל – נטייה וסימנים", "הפעיל – נטייה ומשמעות", "הופעל – נטייה וסימנים", "השלמת משפטים", "ניתוח פעלים", "זיהוי בניין ופעיל ← סביל"];
+const PARTS=[{name:"בניינים: פיעל · הפעיל · הופעל",src:"דפי ההסבר והתרגול לכיתה ח׳",topics:[0,1,2,3,4,5],exams:[0,1],rand:"rand"}];
+const LEVELS=["","קל","בינוני","מתקדם"];
+const EXAMS=[{name:"מבחן ראשון",qs:[{"t": 0, "l": 1, "k": "mc", "q": "מה צורת העבר בגוף „הוא” בבניין פיעל מהשורש ל.מ.ד?", "o": ["לִמֵּד", "לָמַד", "הִלְמִיד", "נִלְמַד"], "s": "בפיעל בעבר יש חיריק מתחת לאות הראשונה ודגש באות השנייה: לִמֵּד. (לָמַד הוא בניין קל.)"}, {"t": 0, "l": 1, "k": "mc", "q": "באיזו אות מתחיל פועל בבניין פיעל בזמן הווה?", "o": ["מְ", "מַ", "מוּ", "נִ"], "s": "בפיעל ההווה מתחיל ב־מְ: מְלַמֵּד, מְדַבֶּרֶת. מַ שייך להפעיל, ומוּ להופעל."}, {"t": 0, "l": 2, "k": "mc", "q": "מה צורת העתיד בגוף „אנחנו” בבניין פיעל מהשורש ס.ד.ר?", "o": ["נְסַדֵּר", "נִסְדֹּר", "נַסְדִּיר", "נוּסְדַּר"], "s": "בפיעל בעתיד יש שווא מתחת לאות העתיד ופתח באות הראשונה של השורש: נְסַדֵּר."}, {"t": 0, "l": 2, "k": "mc", "q": "מה צורת הציווי לגוף „אתם” בבניין פיעל מהשורש ש.ל.מ?", "o": ["שַׁלְּמוּ", "תְּשַׁלְּמוּ", "שִׁלַּמְתֶּם", "הַשְׁלִימוּ"], "s": "הציווי בפיעל הוא העתיד בלי אות העתיד: תְּשַׁלְּמוּ ← שַׁלְּמוּ. (הַשְׁלִימוּ הוא בניין הפעיל.)"}, {"t": 0, "l": 3, "k": "mc", "q": "מה צורת העתיד בגוף „אתן” בבניין פיעל מהשורש ד.ב.ר?", "o": ["תְּדַבֵּרְנָה", "דַּבֵּרְנָה", "דִּבַּרְתֶּן", "מְדַבְּרוֹת"], "s": "עתיד „אתן” בפיעל: תְּדַבֵּרְנָה. דַּבֵּרְנָה הוא ציווי, דִּבַּרְתֶּן עבר, ומְדַבְּרוֹת הווה."}, {"t": 1, "l": 1, "k": "mc", "q": "מה צורת העבר בגוף „הוא” בבניין הפעיל מהשורש ד.ל.ק?", "o": ["הִדְלִיק", "דָּלַק", "הוּדְלַק", "נִדְלַק"], "s": "הפעיל בעבר: הִ בהתחלה ו־י' לפני האות האחרונה – הִדְלִיק."}, {"t": 1, "l": 1, "k": "mc", "q": "באיזו אות מתחיל פועל בבניין הפעיל בזמן הווה?", "o": ["מַ", "מְ", "מוּ", "הִ"], "s": "הפעיל בהווה מתחיל ב־מַ: מַדְלִיק, מַזְמִינָה."}, {"t": 1, "l": 2, "k": "mc", "q": "מה צורת העבר בגוף „אנחנו” בבניין הפעיל מהשורש ר.ג.ש?", "o": ["הִרְגַּשְׁנוּ", "הִרְגִּישׁוּ", "נַרְגִּישׁ", "הוּרְגַּשְׁנוּ"], "s": "עבר „אנחנו”: הִרְגַּשְׁנוּ (בלי י'). הִרְגִּישׁוּ = הם, נַרְגִּישׁ = עתיד, הוּרְגַּשְׁנוּ = הופעל."}, {"t": 1, "l": 2, "k": "mc", "q": "מה צורת העתיד בגוף „את” בבניין הפעיל מהשורש ס.ב.ר?", "o": ["תַּסְבִּירִי", "תַּסְבִּיר", "הַסְבִּירִי", "הִסְבַּרְתְּ"], "s": "עתיד „את”: תַּ + שורש + י' + ־ִי – תַּסְבִּירִי. הַסְבִּירִי הוא ציווי, הִסְבַּרְתְּ עבר."}, {"t": 1, "l": 3, "k": "mc", "q": "בבניין הפעיל בעבר, באילו גופים אין י' לפני האות האחרונה?", "o": ["בגוף ראשון ושני (אני, אתה, את, אנחנו, אתם, אתן)", "רק בגוף שלישי (הוא, היא, הם)", "בכל הגופים יש י'", "רק ברבים"], "s": "הִדְלַקְתִּי, הִדְלַקְתָּ, הִדְלַקְנוּ – בלי י'. אבל הִדְלִיק, הִדְלִיקָה, הִדְלִיקוּ – עם י'."}, {"t": 2, "l": 1, "k": "mc", "q": "בניין הופעל הוא הסביל של איזה בניין?", "o": ["הפעיל", "פיעל", "קל", "נפעל"], "s": "הופעל הוא הסביל של הפעיל: הִדְלִיק ← הוּדְלַק, הִזְמִין ← הוּזְמַן."}, {"t": 2, "l": 1, "k": "mc", "q": "מה צורת העבר בגוף „הוא” בבניין הופעל מהשורש ד.ל.ק?", "o": ["הוּדְלַק", "הִדְלִיק", "נִדְלַק", "מוּדְלָק"], "s": "הופעל בעבר מתחיל ב־הוּ: הוּדְלַק. מוּדְלָק הוא הווה."}, {"t": 2, "l": 2, "k": "mc", "q": "מה צורת העתיד בגוף „הוא” בבניין הופעל מהשורש ז.מ.נ?", "o": ["יוּזְמַן", "יַזְמִין", "הוּזְמַן", "מוּזְמָן"], "s": "עתיד בהופעל: וּ אחרי אות העתיד – יוּזְמַן. יַזְמִין הוא הפעיל."}, {"t": 2, "l": 2, "k": "mc", "q": "מה צורת ההווה בנקבה יחידה בבניין הופעל מהשורש ג.ד.ל?", "o": ["מוּגְדֶּלֶת", "מַגְדִּילָה", "הוּגְדְּלָה", "תּוּגְדַּל"], "s": "הווה בהופעל מתחיל ב־מוּ: מוּגְדָּל, מוּגְדֶּלֶת. מַגְדִּילָה – הפעיל."}, {"t": 2, "l": 3, "k": "mc", "q": "למה אין צורת ציווי בבניין הופעל?", "o": ["כי אי אפשר לצוות על מישהו שפעולה תיעשה עליו", "כי אין בהופעל זמן עתיד", "כי הופעל הוא תמיד ברבים", "כי הופעל משמש רק בשירה"], "s": "הופעל הוא סביל – הפעולה נעשית על הנושא. אי אפשר לצוות „הוּדְלַק!”, ולכן אין ציווי ואין שם פועל."}, {"t": 3, "l": 1, "k": "mc", "q": "„השומר (ד.ל.ק) ______ את האור אתמול.” מה מתאים?", "o": ["הִדְלִיק", "הוּדְלַק", "יַדְלִיק", "מַדְלִיק"], "s": "השומר עשה את הפעולה (פעיל), והמשפט בעבר – הִדְלִיק (הפעיל)."}, {"t": 3, "l": 1, "k": "mc", "q": "„האור (ד.ל.ק) ______ אתמול בשש.” מה מתאים?", "o": ["הוּדְלַק", "הִדְלִיק", "מוּדְלָק", "יוּדְלַק"], "s": "האור לא עשה כלום – עשו עליו פעולה (סביל), בעבר: הוּדְלַק (הופעל)."}, {"t": 3, "l": 2, "k": "mc", "q": "„מחר אנחנו (ז.מ.נ) ______ את החברים.” מה מתאים?", "o": ["נַזְמִין", "הִזְמַנּוּ", "נוּזְמַן", "מַזְמִינִים"], "s": "„מחר” = עתיד, „אנחנו” מזמינים (פעיל) – נַזְמִין."}, {"t": 3, "l": 2, "k": "mc", "q": "„ילדים, (ס.ד.ר) ______ את הכיתה!” מה מתאים?", "o": ["סַדְּרוּ", "סִדְּרוּ", "תְּסַדֵּר", "מְסַדְּרִים"], "s": "זו פנייה עם סימן קריאה – ציווי לגוף „אתם” בפיעל: סַדְּרוּ. (סִדְּרוּ הוא עבר.)"}, {"t": 3, "l": 3, "k": "mc", "q": "„לינה, (ד.ל.ק) ______ את האור!” מה מתאים?", "o": ["הַדְלִיקִי", "תּוּדְלְקִי", "הִדְלַקְתְּ", "מַדְלִיקָה"], "s": "ציווי לגוף „את” בהפעיל: הַדְלִיקִי. בהופעל אין ציווי."}, {"t": 4, "l": 1, "k": "mc", "q": "מה השורש של הפועל „מְבַקֶּשֶׁת”?", "o": ["ב.ק.ש", "מ.ב.ק", "ק.ש.ת", "ב.ק.ת"], "s": "מורידים את מְ (הווה) ואת ־ֶת (נקבה) – נשאר ב.ק.ש."}, {"t": 4, "l": 1, "k": "mc", "q": "באיזה זמן הפועל „יְשַׁלְּמוּ”?", "o": ["עתיד", "עבר", "הווה", "ציווי"], "s": "י' בהתחלה ו־וּ בסוף – עתיד, גוף „הם”."}, {"t": 4, "l": 2, "k": "mc", "q": "„הוּזְמַנְתֶּם” – באיזה גוף?", "o": ["אתם", "אתן", "הם", "אנחנו"], "s": "הסיומת ־תֶּם מציינת „אתם” בעבר."}, {"t": 4, "l": 2, "k": "mc", "q": "מהו הניתוח הנכון של „תַּסְבִּירִי”?", "o": ["ס.ב.ר · עתיד · את", "ס.ב.ר · עבר · את", "ת.ס.ב · עתיד · היא", "ס.ב.ר · ציווי · אתה"], "s": "תַּ בהתחלה ו־ִי בסוף = עתיד, גוף „את”. השורש ס.ב.ר."}, {"t": 4, "l": 3, "k": "mc", "q": "מהו הניתוח הנכון של „תּוּדְלַקְנָה”?", "o": ["ד.ל.ק · עתיד · אתן/הן · הופעל", "ד.ל.ק · עתיד · אתן · הפעיל", "ת.ד.ל · עבר · הן · נפעל", "ד.ל.ק · ציווי · אתן · הופעל"], "s": "תּוּ = עתיד בהופעל, ־נָה = אתן/הן. בהופעל אין ציווי."}, {"t": 5, "l": 1, "k": "mc", "q": "באיזה בניין הפועל „מַזְמִין”?", "o": ["הפעיל", "פיעל", "הופעל", "נפעל"], "s": "מַ בהווה + י' = הפעיל."}, {"t": 5, "l": 1, "k": "mc", "q": "באיזה בניין הפועל „הוּסְבַּר”?", "o": ["הופעל", "הפעיל", "פיעל", "נפעל"], "s": "הוּ בעבר = הופעל."}, {"t": 5, "l": 2, "k": "mc", "q": "„המורה הִסְבִּיר את השאלה.” איך כותבים את המשפט בסביל?", "o": ["השאלה הוּסְבְּרָה.", "השאלה הִסְבִּירָה.", "השאלה מַסְבִּירָה.", "השאלה תַּסְבִּיר."], "s": "מהפעיל להופעל, באותו זמן (עבר) ובגוף של הנושא החדש (היא): הוּסְבְּרָה."}, {"t": 5, "l": 2, "k": "mc", "q": "מה נכון לגבי „מַזְמִין” ו„מוּזְמָן”?", "o": ["אותו שורש, בניינים שונים (הפעיל והופעל)", "שורשים שונים, אותו בניין", "אותו שורש ואותו בניין", "שניהם בבניין פיעל"], "s": "שניהם מהשורש ז.מ.נ. מַזְמִין – הפעיל (פעיל), מוּזְמָן – הופעל (סביל)."}, {"t": 5, "l": 3, "k": "mc", "q": "„הצלם יַגְדִּיל את התמונה.” איך כותבים את המשפט בסביל?", "o": ["התמונה תּוּגְדַּל.", "התמונה הוּגְדְּלָה.", "התמונה תַּגְדִּיל.", "התמונה מוּגְדֶּלֶת."], "s": "צריך לשמור על הזמן – עתיד. „התמונה” היא נקבה: תּוּגְדַּל. הוּגְדְּלָה היא עבר."}]},{name:"מבחן שני",qs:[{"t": 0, "l": 1, "k": "mc", "q": "מה שם הפועל בבניין פיעל מהשורש ד.ב.ר?", "o": ["לְדַבֵּר", "לִדְבֹּר", "לְהַדְבִּיר", "לְהִדָּבֵר"], "s": "שם הפועל בפיעל: לְ + צורת הציווי – לְדַבֵּר, לְלַמֵּד."}, {"t": 0, "l": 1, "k": "mc", "q": "„סִפַּרְתִּי” – באיזה גוף הפועל?", "o": ["אני", "אתה", "היא", "אנחנו"], "s": "הסיומת ־תִּי מציינת את הגוף „אני” בזמן עבר."}, {"t": 0, "l": 2, "k": "mc", "q": "מה צורת ההווה בנקבה יחידה בבניין פיעל מהשורש ב.ק.ש?", "o": ["מְבַקֶּשֶׁת", "מְבַקְּשׁוֹת", "בִּקְּשָׁה", "תְּבַקֵּשׁ"], "s": "הווה נקבה יחידה: מְבַקֶּשֶׁת. מְבַקְּשׁוֹת – נקבה רבות; בִּקְּשָׁה – עבר; תְּבַקֵּשׁ – עתיד."}, {"t": 0, "l": 2, "k": "mc", "q": "מהו סימן ההיכר של בניין פיעל בזמן עבר?", "o": ["חיריק מתחת לאות הראשונה של השורש ודגש באות השנייה", "הִ בתחילת הפועל", "הוּ בתחילת הפועל", "נִ בתחילת הפועל"], "s": "פיעל בעבר: לִמֵּד, סִפֵּר – חיריק באות הראשונה ודגש באות השנייה. הִ = הפעיל, הוּ = הופעל, נִ = נפעל."}, {"t": 0, "l": 3, "k": "mc", "q": "איזה מהפעלים הבאים אינו בבניין פיעל?", "o": ["הִסְבִּיר", "תִּקֵּן", "מְצַלֵּם", "יְבַשֵּׁל"], "s": "הִסְבִּיר מתחיל ב־הִ ויש בו י' – זה בניין הפעיל. שאר הפעלים בפיעל."}, {"t": 1, "l": 1, "k": "mc", "q": "מה שם הפועל בבניין הפעיל מהשורש ס.ב.ר?", "o": ["לְהַסְבִּיר", "לְסַבֵּר", "לְהִסָּבֵר", "לִסְבֹּר"], "s": "שם הפועל בהפעיל: לְהַ + שורש עם י' – לְהַסְבִּיר, לְהַדְלִיק."}, {"t": 1, "l": 1, "k": "mc", "q": "מה צורת הציווי לגוף „אתה” בבניין הפעיל מהשורש ק.ש.ב?", "o": ["הַקְשֵׁב", "הִקְשִׁיב", "מַקְשִׁיב", "יַקְשִׁיב"], "s": "ציווי בהפעיל מתחיל ב־הַ: הַקְשֵׁב, הַדְלֵק."}, {"t": 1, "l": 2, "k": "mc", "q": "מה המשמעות של בניין הפעיל ברוב המקרים?", "o": ["הנושא גורם למישהו אחר לעשות משהו", "הפעולה נעשית על הנושא", "הנושא עושה פעולה לעצמו", "הפועל מתאר מצב בלבד"], "s": "הפעיל הוא בניין פעיל, ולרוב גורם: הִכְנִיס = גרם למישהו להיכנס, הִלְבִּישׁ = גרם למישהו ללבוש."}, {"t": 1, "l": 2, "k": "mc", "q": "„המורה הִכְנִיס את התלמידים לכיתה.” מה המשמעות?", "o": ["המורה גרם לתלמידים להיכנס", "המורה נכנס לבד לכיתה", "התלמידים הכניסו את המורה", "אף אחד לא נכנס לכיתה"], "s": "הִכְנִיס (הפעיל) = גרם למישהו להיכנס. נִכְנַס (נפעל) = נכנס בעצמו."}, {"t": 1, "l": 3, "k": "mc", "q": "מה צורת העתיד בגוף „אתן” בבניין הפעיל מהשורש ד.ל.ק?", "o": ["תַּדְלֵקְנָה", "הַדְלֵקְנָה", "הִדְלַקְתֶּן", "מַדְלִיקוֹת"], "s": "עתיד „אתן”: תַּדְלֵקְנָה. הַדְלֵקְנָה – ציווי, הִדְלַקְתֶּן – עבר, מַדְלִיקוֹת – הווה."}, {"t": 2, "l": 1, "k": "mc", "q": "באילו אותיות מתחיל פועל בבניין הופעל בזמן הווה?", "o": ["מוּ", "מַ", "מְ", "הוּ"], "s": "הופעל בהווה: מוּדְלָק, מוּזְמָנִים. הוּ הוא סימן העבר."}, {"t": 2, "l": 1, "k": "mc", "q": "האם יש ציווי ושם פועל בבניין הופעל?", "o": ["אין ציווי ואין שם פועל", "יש ציווי בלבד", "יש שם פועל בלבד", "יש גם ציווי וגם שם פועל"], "s": "בבניין הופעל אין ציווי ואין שם פועל."}, {"t": 2, "l": 2, "k": "mc", "q": "מה צורת העבר בגוף „היא” בבניין הופעל מהשורש ש.ל.מ?", "o": ["הוּשְׁלְמָה", "הִשְׁלִימָה", "מוּשְׁלֶמֶת", "תּוּשְׁלַם"], "s": "עבר „היא” בהופעל: הוּשְׁלְמָה. הִשְׁלִימָה – הפעיל, מוּשְׁלֶמֶת – הווה, תּוּשְׁלַם – עתיד."}, {"t": 2, "l": 2, "k": "mc", "q": "מה צורת העבר בגוף „אני” בבניין הופעל מהשורש פ.ת.ע?", "o": ["הוּפְתַּעְתִּי", "הִפְתַּעְתִּי", "אוּפְתַּע", "מוּפְתָּע"], "s": "הוּ + שורש + ־תִּי: הוּפְתַּעְתִּי. הִפְתַּעְתִּי – הפעיל, אוּפְתַּע – עתיד."}, {"t": 2, "l": 3, "k": "mc", "q": "מה צורת העתיד בגוף „אתם” בבניין הופעל מהשורש ס.ב.ר?", "o": ["תּוּסְבְּרוּ", "תַּסְבִּירוּ", "הוּסְבַּרְתֶּם", "יוּסְבְּרוּ"], "s": "עתיד „אתם” בהופעל: תּוּ + שורש + וּ – תּוּסְבְּרוּ. תַּסְבִּירוּ – הפעיל, יוּסְבְּרוּ – „הם”."}, {"t": 3, "l": 1, "k": "mc", "q": "„המורה (ל.מ.ד) ______ אותנו שיר חדש בשבוע שעבר.” מה מתאים?", "o": ["לִמֵּד", "לָמַד", "מְלַמֵּד", "יְלַמֵּד"], "s": "המורה גרם לנו ללמוד – פיעל, ובעבר: לִמֵּד. (לָמַד = הוא עצמו למד.)"}, {"t": 3, "l": 1, "k": "mc", "q": "„עכשיו אבא (ב.ש.ל) ______ ארוחת ערב.” מה מתאים?", "o": ["מְבַשֵּׁל", "בִּשֵּׁל", "יְבַשֵּׁל", "מוּבְשָׁל"], "s": "„עכשיו” = הווה, פיעל: מְבַשֵּׁל."}, {"t": 3, "l": 2, "k": "mc", "q": "„האורחים (ז.מ.נ) ______ לחתונה בשבוע שעבר.” מה מתאים?", "o": ["הוּזְמְנוּ", "הִזְמִינוּ", "יוּזְמְנוּ", "מוּזְמָנִים"], "s": "מישהו הזמין את האורחים – סביל (הופעל), ובעבר: הוּזְמְנוּ."}, {"t": 3, "l": 2, "k": "mc", "q": "„בשיעור הבא הכללים (ס.ב.ר) ______ בכיתה.” מה מתאים?", "o": ["יוּסְבְּרוּ", "הוּסְבְּרוּ", "יַסְבִּירוּ", "מוּסְבָּרִים"], "s": "הכללים לא מסבירים – מסבירים אותם (סביל), ובעתיד: יוּסְבְּרוּ."}, {"t": 3, "l": 3, "k": "mc", "q": "„קשה לי (ס.ב.ר) ______ את זה.” מה מתאים?", "o": ["לְהַסְבִּיר", "לְהוּסְבַּר", "מַסְבִּיר", "הִסְבַּרְתִּי"], "s": "אחרי „קשה לי” בא שם פועל: לְהַסְבִּיר (הפעיל). „לְהוּסְבַּר” לא קיים – בהופעל אין שם פועל."}, {"t": 4, "l": 1, "k": "mc", "q": "מה השורש של הפועל „הִקְשַׁבְתֶּם”?", "o": ["ק.ש.ב", "ה.ק.ש", "ש.ב.ת", "ק.ש.ת"], "s": "מורידים את הִ (הפעיל) ואת ־תֶּם (אתם) – נשאר ק.ש.ב."}, {"t": 4, "l": 1, "k": "mc", "q": "„תַּקֵּן!” – מה הזמן או הדרך של הפועל?", "o": ["ציווי", "עבר", "הווה", "שם פועל"], "s": "תַּקֵּן היא פקודה לגוף „אתה” – ציווי בבניין פיעל."}, {"t": 4, "l": 2, "k": "mc", "q": "„מוּפְתָּעִים” – מה הזמן והגוף?", "o": ["הווה · רבים", "עבר · הם", "עתיד · אתם", "הווה · יחיד"], "s": "מוּ בהתחלה = הווה בהופעל, ־ִים = רבים."}, {"t": 4, "l": 2, "k": "mc", "q": "מהו הניתוח הנכון של „לִמַּדְנוּ”?", "o": ["ל.מ.ד · עבר · אנחנו", "ל.מ.ד · עתיד · אנחנו", "ל.מ.נ · עבר · אנחנו", "ל.מ.ד · הווה · אנחנו"], "s": "־נוּ בסוף בלי אות עתיד בהתחלה = עבר, „אנחנו”. בעתיד היה נְלַמֵּד."}, {"t": 4, "l": 3, "k": "mc", "q": "„נַדְלִיק” – מה הגוף ומה הבניין?", "o": ["אנחנו · הפעיל", "הוא · נפעל", "אנחנו · נפעל", "אני · הפעיל"], "s": "הנ' כאן היא אות העתיד של „אנחנו”, ולא סימן נפעל. נַ + י' = עתיד בבניין הפעיל."}, {"t": 5, "l": 1, "k": "mc", "q": "באיזה בניין הפועל „מְצַלֵּם”?", "o": ["פיעל", "הפעיל", "הופעל", "נפעל"], "s": "מְ בהווה = פיעל."}, {"t": 5, "l": 1, "k": "mc", "q": "באיזה בניין הפועל „נִבְדְּקוּ”?", "o": ["נפעל", "פיעל", "הפעיל", "הופעל"], "s": "נִ בעבר = נפעל (כמו נִכְנְסוּ)."}, {"t": 5, "l": 2, "k": "mc", "q": "„המנהלת הִזְמִינָה את ההורים.” איך כותבים את המשפט בסביל?", "o": ["ההורים הוּזְמְנוּ.", "ההורים הִזְמִינוּ.", "ההורים יוּזְמְנוּ.", "ההורים מַזְמִינִים."], "s": "עבר, גוף „הם”, בהופעל: הוּזְמְנוּ."}, {"t": 5, "l": 2, "k": "mc", "q": "איזה מהפעלים הבאים בבניין הופעל?", "o": ["יוּשְׁלְמוּ", "יַשְׁלִימוּ", "שִׁלְּמוּ", "מְשַׁלְּמִים"], "s": "יוּ בעתיד = הופעל. יַשְׁלִימוּ – הפעיל, שִׁלְּמוּ ומְשַׁלְּמִים – פיעל."}, {"t": 5, "l": 3, "k": "mc", "q": "באיזה משפט הפועל בבניין פיעל?", "o": ["הילדים שִׂחֲקוּ בחצר.", "הילדים הִקְשִׁיבוּ למורה.", "הילדים הוּזְמְנוּ למסיבה.", "הילדים נִכְנְסוּ לכיתה."], "s": "שִׂחֲקוּ – פיעל (חיריק באות הראשונה). הִקְשִׁיבוּ – הפעיל, הוּזְמְנוּ – הופעל, נִכְנְסוּ – נפעל."}]}];
+/* ---------- helpers ---------- */
+function fmt(s){
+  s=String(s).replace(/</g,"&lt;").replace(/\\cdot/g,"·").replace(/\\neq/g,"≠").replace(/\\approx/g,"≈")
+    .replace(/\\%/g,"%").replace(/\\angle\s?/g,"∠").replace(/\^2/g,"²").replace(/\\sqrt\{([^}]+)\}/g,'√<span class="rt">$1</span>').replace(/\\sqrt(\d+)/g,'√<span class="rt">$1</span>');
+  return s.replace(/\$([^$]+)\$/g,(m,x)=>'<span class="m">'+x.replace(/\[([^\]\/]+)\/([^\]]+)\]/g,'<span class="fr"><span>$1</span><span>$2</span></span>')+'</span>');
+}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function parseNum(v){
+  if(v==null)return NaN;
+  let s=String(v).trim().replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/٫/g,".").replace(/\s+/g,"").replace(/−/g,"-");
+  if(/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))s=s.replace(/,/g,"");
+  s=s.replace(/,/g,".");
+  const f=s.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);
+  if(f)return parseFloat(f[1])/parseFloat(f[2]);
+  return /^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)?parseFloat(s):NaN;
+}
+function isRight(q,ans){
+  if(ans==null||ans==="")return false;
+  if(q.k==="mc")return ans===q.a;
+  const n=parseNum(ans);return !isNaN(n)&&Math.abs(n-q.a)<=(q.tol||1e-6*Math.max(1,Math.abs(q.a))+0.001);
+}
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const ALL=EXAMS.flatMap((e,ei)=>e.qs.map((q,qi)=>({...q,id:ei+"-"+qi})));
+function prep(list){return list.map(q=>{const c={...q};if(q.k==="mc"){const ord=shuffle(q.o.map((_,i)=>i));c.o=ord.map(i=>q.o[i]);c.a=ord.indexOf(q.a||0)}return c})}
+function randomExam(part){
+  const out=[];
+  PARTS[part].topics.forEach(t=>{
+    const pool=ALL.filter(q=>q.t===t);
+    const pick=(l,n)=>shuffle(pool.filter(q=>q.l===l)).slice(0,n);
+    out.push(...pick(1,2),...pick(2,2),...pick(3,1));
+  });
+  return out;
+}
+
+/* ---------- state ---------- */
+const app=document.getElementById("app");
+let S=null; // {key,name,qs,ans,cur,start,end}
+let timerId=null;
+function save(){if(S)store.set("binyanim8-exam-cur",S)}
+
+function start(key){
+  let name,list;
+  if(key==="rand"){name="מבחן אקראי";list=randomExam(0)}
+  else if(key==="rand2"){name="מבחן אקראי – חלק ב׳";list=randomExam(1)}
+  else if(key==="retry"){name="תרגול הטעויות";list=S.retry}
+  else {const i=+key;name=EXAMS[i].name;list=EXAMS[i].qs.map((q,qi)=>({...q,id:i+"-"+qi}))}
+  S={key,name,qs:prep(list.map(q=>{const src=ALL.find(x=>x.id===q.id)||q;return src})),ans:[],cur:0,start:Date.now(),end:null};
+  S.ans=new Array(S.qs.length).fill(null);
+  save();renderExam();
+}
+
+/* ---------- home ---------- */
+function renderHome(){
+  clearInterval(timerId);
+  const hist=store.get("binyanim8-exam-hist")||{};
+  const resume=store.get("binyanim8-exam-cur");
+  const lvCount=qs=>[1,2,3].map(l=>qs.filter(q=>q.l===l).length);
+  let h=`<header class="hero">
+    <h1>מבחן בבניינים – פיעל · הפעיל · הופעל</h1>
+    <p class="muted">בכל מבחן 30 שאלות שמכסות את כל החומר, בשלוש רמות קושי. בסוף תקבלו ציון והסבר מלא לכל שאלה.</p>
+    <p><a class="btn ghost" href="binyanim.pdf" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">📘 דפי ההסבר (PDF)</a></p>
+  </header>`;
+  if(resume&&!resume.end){
+    const done=resume.ans.filter(a=>a!==null&&a!=="").length;
+    h+=`<div class="panel" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div><b>${resume.name}</b> <span class="muted">— עוד לא הסתיים (${done} מתוך ${resume.qs.length} שאלות)</span></div>
+      <button class="btn" id="resume">המשך המבחן</button></div>`;
+  }
+  const lastTxt=last=>last?`ציון אחרון: <b>${last.score}</b> <span class="muted">(${last.date})</span>`:'<span class="muted">עוד לא נפתר</span>';
+  PARTS.forEach(P=>{
+    h+=`<section class="part"><h2>${P.name}</h2><p class="muted" style="margin:2px 0 8px">לפי ${P.src}</p>
+      <ul class="topics" style="margin-bottom:14px">${P.topics.map(t=>`<li>${TOPICS[t]}</li>`).join("")}</ul><div class="cards">`;
+    P.exams.forEach(i=>{
+      const e=EXAMS[i];const [a,b,c]=lvCount(e.qs);
+      h+=`<article class="card"><h3>${e.name}</h3>
+        <div class="meta">${e.qs.length} שאלות · 5 שאלות מכל נושא</div>
+        <div class="levels"><span class="lv l1">קל ${a}</span><span class="lv l2">בינוני ${b}</span><span class="lv l3">מתקדם ${c}</span></div>
+        <div class="last">${lastTxt(hist[i])}</div>
+        <button class="btn" data-start="${i}">התחילו את המבחן</button></article>`;
+    });
+    h+=`<article class="card rand"><h3>מבחן אקראי</h3>
+        <div class="meta">30 שאלות שנבחרות באקראי מכל המבחנים · בכל פעם מבחן אחר</div>
+        <div class="levels"><span class="lv l1">קל 12</span><span class="lv l2">בינוני 12</span><span class="lv l3">מתקדם 6</span></div>
+        <div class="last">${lastTxt(hist[P.rand])}</div>
+        <button class="btn" data-start="${P.rand}">התחילו את המבחן</button></article></div></section>`;
+  });
+  h+=`<div class="howto"><b>הוראות:</b><ul>
+    <li>לחצו על התשובה הנכונה בכל שאלה.</li>
+    <li>אפשר לעבור בין השאלות ולשנות תשובות עד שלוחצים על „סיום המבחן”.</li>
+    <li>קראו כל שאלה עד הסוף ואת כל התשובות לפני שאתם בוחרים.</li></ul></div>`;
+  app.innerHTML=h;
+  app.querySelectorAll("[data-start]").forEach(b=>b.onclick=()=>start(b.dataset.start));
+  const r=document.getElementById("resume");if(r)r.onclick=()=>{S=resume;renderExam()};
+  window.scrollTo(0,0);
+}
+
+/* ---------- exam ---------- */
+function elapsed(){const s=Math.floor(((S.end||Date.now())-S.start)/1000);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+function renderExam(confirmOpen){
+  const q=S.qs[S.cur],n=S.qs.length,done=S.ans.filter(a=>a!==null&&a!=="").length;
+  let body;
+  if(q.k==="mc"){
+    body=`<div class="opts" role="radiogroup">${q.o.map((o,i)=>`<button class="opt${S.ans[S.cur]===i?" sel":""}" role="radio" aria-checked="${S.ans[S.cur]===i}" data-o="${i}"><span class="dot"></span><span>${fmt(o)}</span></button>`).join("")}</div>`;
+  }else{
+    body=`<div class="numrow"><label for="numin" class="muted">תשובה:</label><input id="numin" inputmode="decimal" autocomplete="off" value="${S.ans[S.cur]??""}">${q.u?`<span>${q.u}</span>`:""}</div><div class="hint">כתבו מספר בלבד.</div>`;
+  }
+  app.innerHTML=`<div class="bar"><span class="title">${S.name}</span><span class="timer" id="tm">⏱ ${elapsed()}</span></div>
+  <div class="progress"><div style="width:${done/n*100}%"></div></div>
+  <section class="sheet">
+    <div class="qhead"><span class="qnum">שאלה ${S.cur+1} מתוך ${n}</span><span>·</span><span>${TOPICS[q.t]}</span><span class="lv l${q.l}">${LEVELS[q.l]}</span></div>
+    <p class="qtext">${fmt(q.q)}</p>${body}
+    <div class="nav">
+      <button class="btn ghost" id="prev" ${S.cur===0?"disabled":""}>→ הקודם</button>
+      ${S.cur<n-1?`<button class="btn" id="next">הבא ←</button>`:`<button class="btn" id="finish">סיום המבחן</button>`}
+    </div>
+    ${confirmOpen?`<div class="confirm"><div>נשארו <b>${n-done}</b> שאלות בלי תשובה. שאלה בלי תשובה נחשבת טעות. לסיים בכל זאת?</div>
+      <div class="row"><button class="btn" id="yes">כן, לסיים</button><button class="btn ghost" id="no">לא, אני ממשיך</button></div></div>`:""}
+  </section>
+  <div class="grid" aria-label="השאלות">${S.qs.map((_,i)=>`<button data-go="${i}" class="${S.ans[i]!==null&&S.ans[i]!==""?"done":""}${i===S.cur?" cur":""}">${i+1}</button>`).join("")}</div>
+  <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" id="finish2">סיום המבחן</button><button class="btn ghost" id="home">לעמוד הראשי</button></div>`;
+  app.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{S.ans[S.cur]=+b.dataset.o;save();renderExam()});
+  const inp=document.getElementById("numin");
+  if(inp){inp.oninput=()=>{S.ans[S.cur]=inp.value.trim()===""?null:inp.value.trim();save();
+      const d=S.qs.map((_,i)=>S.ans[i]!==null&&S.ans[i]!=="");app.querySelectorAll("[data-go]").forEach((g,i)=>g.classList.toggle("done",d[i]));
+      app.querySelector(".progress>div").style.width=d.filter(Boolean).length/n*100+"%"};
+    inp.onkeydown=e=>{if(e.key==="Enter"&&S.cur<n-1){S.cur++;save();renderExam()}};
+    if(window.matchMedia("(pointer:fine)").matches)inp.focus();}
+  const go=i=>{S.cur=i;save();renderExam()};
+  document.getElementById("prev").onclick=()=>go(S.cur-1);
+  const nx=document.getElementById("next");if(nx)nx.onclick=()=>go(S.cur+1);
+  const tryFinish=()=>{if(S.ans.some(a=>a===null||a===""))renderExam(true);else finish()};
+  const f=document.getElementById("finish");if(f)f.onclick=tryFinish;
+  document.getElementById("finish2").onclick=tryFinish;
+  const y=document.getElementById("yes");if(y)y.onclick=finish;
+  const no=document.getElementById("no");if(no)no.onclick=()=>renderExam();
+  document.getElementById("home").onclick=renderHome;
+  app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(+b.dataset.go));
+  clearInterval(timerId);timerId=setInterval(()=>{const t=document.getElementById("tm");if(t)t.textContent="⏱ "+elapsed()},1000);
+}
+
+/* ---------- results ---------- */
+function gradeText(p){return p>=90?"מצוין!":p>=80?"טוב מאוד":p>=70?"טוב":p>=55?"מספיק":"צריך עוד תרגול"}
+function colorFor(p){return p>=80?"var(--ok)":p>=55?"var(--warn)":"var(--bad)"}
+function finish(){
+  S.end=Date.now();
+  const right=S.qs.map((q,i)=>isRight(q,S.ans[i]));
+  const score=Math.round(right.filter(Boolean).length/S.qs.length*100);
+  if(S.key!=="retry"){const h=store.get("binyanim8-exam-hist")||{};h[S.key]={score,date:new Date().toLocaleDateString("he-IL",{day:"numeric",month:"numeric"})};store.set("binyanim8-exam-hist",h)}
+  store.del("binyanim8-exam-cur");
+  renderResults("all");
+}
+function ansText(q,a){if(a===null||a==="")return "לא נענתה";return q.k==="mc"?fmt(q.o[a]):'<span class="m">'+String(a).replace(/</g,"&lt;")+'</span>'+(q.u?" "+q.u:"")}
+function renderResults(filter){
+  clearInterval(timerId);
+  const right=S.qs.map((q,i)=>isRight(q,S.ans[i]));
+  const nr=right.filter(Boolean).length,n=S.qs.length,score=Math.round(nr/n*100);
+  const rows=(keys,label,getK)=>keys.map(k=>{const idx=S.qs.map((q,i)=>i).filter(i=>getK(S.qs[i])===k);if(!idx.length)return "";
+      const c=idx.filter(i=>right[i]).length,p=Math.round(c/idx.length*100);
+      return `<div class="tb"><span>${label(k)}</span><span class="v">${c}/${idx.length}</span><div class="track"><div style="width:${p}%;background:${colorFor(p)}"></div></div></div>`}).join("");
+  const weak=TOPICS.map((t,k)=>{const idx=S.qs.map((q,i)=>i).filter(i=>S.qs[i].t===k);const c=idx.filter(i=>right[i]).length;return {t,k,p:idx.length?c/idx.length:1,len:idx.length}}).filter(x=>x.len&&x.p<0.6);
+  let list=S.qs.map((q,i)=>({q,i,ok:right[i]}));
+  if(filter==="wrong")list=list.filter(x=>!x.ok);
+  const deg=score*3.6;
+  app.innerHTML=`<div class="bar"><span class="title">תוצאות: ${S.name}</span><span class="timer">⏱ ${elapsed()}</span></div>
+  <section class="score">
+    <div class="ring" style="background:conic-gradient(${colorFor(score)} ${deg}deg, var(--line) 0)"><div style="width:104px;height:104px;border-radius:50%;background:var(--paper);display:grid;place-items:center"><div><b>${score}</b><small>מתוך 100</small></div></div></div>
+    <div><div class="grade">${gradeText(score)}</div>
+      <p style="margin:6px 0 0">עניתם נכון על <b>${nr}</b> מתוך ${n} שאלות.</p>
+      ${weak.length?`<p class="muted" style="margin:6px 0 0">מומלץ לחזור על: ${weak.map(w=>w.t).join(", ")}.</p>`:`<p class="muted" style="margin:6px 0 0">הצלחה טובה בכל הנושאים.</p>`}
+    </div>
+  </section>
+  <div class="breakdown">
+    <div class="panel"><h3>לפי נושא</h3>${rows(TOPICS.map((_,i)=>i),k=>TOPICS[k],q=>q.t)}</div>
+    <div class="panel"><h3>לפי רמה</h3>${rows([1,2,3],k=>LEVELS[k],q=>q.l)}</div>
+  </div>
+  <div class="actions">
+    ${nr<n?`<button class="btn" id="retry">תרגלו את השאלות שטעיתם בהן (${n-nr})</button>`:""}
+    <button class="btn ghost" id="again">מבחן חדש</button>
+  </div>
+  <h2>תשובות והסברים</h2>
+  <div class="filter"><button data-f="all" class="${filter==="all"?"on":""}">כל השאלות (${n})</button><button data-f="wrong" class="${filter==="wrong"?"on":""}">רק הטעויות (${n-nr})</button></div>
+  <div class="rev">${list.map(({q,i,ok})=>`<article class="ri${ok?"":" x"}">
+    <div class="qhead"><span class="qnum">${ok?"✓":"✗"} שאלה ${i+1}</span><span>·</span><span>${TOPICS[q.t]}</span><span class="lv l${q.l}">${LEVELS[q.l]}</span></div>
+    <p class="qt">${fmt(q.q)}</p>
+    <div class="ans"><div class="you ${ok?"good":"bad"}">התשובה שלכם: ${ansText(q,S.ans[i])}</div>${ok?"":`<div>התשובה הנכונה: <b>${q.k==="mc"?fmt(q.o[q.a]):'<span class="m">'+q.a+'</span>'+(q.u?" "+q.u:"")}</b></div>`}</div>
+    <div class="sol"><b>הסבר:</b> ${fmt(q.s)}</div></article>`).join("")||'<p class="muted">אין טעויות. כל הכבוד!</p>'}</div>`;
+  app.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>renderResults(b.dataset.f));
+  const r=document.getElementById("retry");if(r)r.onclick=()=>{S.retry=S.qs.filter((q,i)=>!right[i]);start("retry")};
+  document.getElementById("again").onclick=renderHome;
+  if(filter==="all")window.scrollTo(0,0);
+}
+
+renderHome();
+</script>
